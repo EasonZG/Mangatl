@@ -199,3 +199,15 @@
   - 通过 GitHub API 在 `EasonZG` 下创建公开仓库 https://github.com/EasonZG/Mangatl 并推送 `main`。
   - 本机全局 Git 代理指向未监听的 SOCKS `127.0.0.1:7892`；本次推送临时使用 `http://127.0.0.1:7890`，未修改全局配置。
 
+### 第十二轮改进（2026-12-06，文件对话框起始父目录）
+
+- 用户反馈：上次目录记忆应改为从上次打开漫画目录的**父目录**开始，这样同一父目录下有多个漫画子目录时，看完一篇可以直接选择下一篇。
+- `app/main_window.py` 的 `_dialog_start_dir` 改为取 `Path(self._last_folder).parent`，仍保留逐级向上寻找存在目录和回退用户主目录的逻辑。
+- 测试：
+  - 主窗口打开文件夹后，新建窗口的 `_dialog_start_dir()` 返回上次目录的父目录；
+  - `QFileDialog.getExistingDirectory` 收到父目录；
+  - 嵌套 `series/vol1` 返回 `series`；
+  - 父目录不存在时回退到最近存在的上级目录。
+  - `tests/` 共 75 项全部通过。
+- 文档同步更新 README/HANDOFF。
+

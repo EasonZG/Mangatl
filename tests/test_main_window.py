@@ -180,25 +180,33 @@ class MainWindowUndoTests(unittest.TestCase):
         self.assertTrue(self.window.undo.can_undo)
         self.assertIn("修正 2 块", self.window.status_label.text())
 
-    def test_last_folder_remembered_and_dialog_starts_there(self) -> None:
+    def test_last_folder_remembered_and_dialog_starts_at_parent(self) -> None:
         expected = str(self.folder.resolve())
+        parent = str(self.folder.resolve().parent)
         self.assertEqual(self.window._last_folder, expected)
-        self.assertEqual(self.window._dialog_start_dir(), expected)
+        self.assertEqual(self.window._dialog_start_dir(), parent)
 
         with mock.patch.object(
             QFileDialog, "getExistingDirectory", return_value=""
         ) as dialog:
             self.window.open_folder()
         dialog.assert_called_once()
-        self.assertEqual(dialog.call_args.args[2], expected)
+        self.assertEqual(dialog.call_args.args[2], parent)
 
         second = MainWindow()
         self.addCleanup(second.deleteLater)
         self.assertEqual(second._last_folder, expected)
-        self.assertEqual(second._dialog_start_dir(), expected)
+        self.assertEqual(second._dialog_start_dir(), parent)
         second.close()
 
-    def test_dialog_start_falls_back_to_existing_parent(self) -> None:
+    def test_dialog_starts_at_parent_of_nested_volume(self) -> None:
+        series = self.folder / "series"
+        volume = series / "vol1"
+        volume.mkdir(parents=True)
+        self.window._last_folder = str(volume)
+        self.assertEqual(self.window._dialog_start_dir(), str(series))
+
+    def test_dialog_start_falls_back_when_parent_missing(self) -> None:
         missing = self.folder / "missing" / "sub"
         self.window._last_folder = str(missing)
         self.assertEqual(self.window._dialog_start_dir(), str(self.folder))

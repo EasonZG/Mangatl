@@ -14,7 +14,7 @@
 
 2026-12-06 增加精翻后的重复框清理：高 IoU 且文字相同/高度相似（或其中一个为空）的已有框会合并，保留 manual > 有译文 > 有文字 > 面积大的框，并把落选框的文字/译文合并到保留框；两个都是 manual 的框跳过。清理发生在视觉合并之后、翻译之前，随整次精翻一起可 Ctrl+Z 撤销，状态栏汇总“合并重复框 N 个”。
 
-2026-12-06 增加“打开文件夹”对话框的上次目录记忆：路径保存在 `settings.ini` 的 `paths/last_folder`，启动后首次打开对话框即从上次目录开始；目录失效时回退到最近存在的上级目录或用户主目录。源码已推送到公开仓库 https://github.com/EasonZG/Mangatl。
+2026-12-06 增加“打开文件夹”对话框的上次目录记忆：路径保存在 `settings.ini` 的 `paths/last_folder`，打开对话框时从上次打开目录的**父目录**开始，方便在同一父目录下选择下一篇漫画；目录或父目录失效时逐级向上回退到最近存在的目录或用户主目录。源码已推送到公开仓库 https://github.com/EasonZG/Mangatl。
 
 ## 2. 核心改动清单
 
@@ -33,14 +33,14 @@
 | `app/tooltip.py` | 便签位置改为下方/上方/左右两侧 18 个候选，按遮挡面积、与源框重叠、方向和距离评分；高竖排框优先侧边中部 |
 | `app/ranges_dialog.py` | 精翻范围对话框增加思考深度下拉框 |
 | `core/store.py` | 图片和同名 JSON 一起重命名、大小/mtime 一致时接受旧侧 JSON 并更新 `image` 字段 |
-| `app/main_window.py` | 增加“处理 → 精翻 → 思考深度”互斥菜单，选择写入 `settings.ini`；状态栏汇总过滤块和回退 off 页数；打开文件夹对话框从上次目录开始并持久化 `paths/last_folder` |
+| `app/main_window.py` | 增加“处理 → 精翻 → 思考深度”互斥菜单，选择写入 `settings.ini`；状态栏汇总过滤块和回退 off 页数；打开文件夹对话框从上次目录的父目录开始并持久化 `paths/last_folder` |
 | `core/pipeline.py` | 新增 `vision_folder`；`.bak`、签名跳过、无 OCR 先标准处理、只翻译变化/新增块、token 汇总；`page_start` 增加 `position` |
 | `core/types.py` | `TextBlock` 增加 `source`/`confidence`；`PageData` 增加 `vision`；旧 JSON 兼容 |
 | `core/config.py` | 视觉模型/提示词版本/思考深度/图片尺寸/JPEG 质量/最大 token；`reasoning_effort` 映射 |
 | `core/translator.py` | 文本翻译固定发送 `reasoning_effort`（默认 off→none） |
 | `core/store.py` | 增加 `save_page_dict` / `delete_page` 供撤销恢复 |
 | `scripts/test_vision_thinking.py` | 新增。off/low 试点脚本，不修改原 JSON，输出 report.md/csv 和疑难块裁剪 |
-| `tests/` | 74 项 unittest：范围、视觉合并/过滤/回退/置信度/重复框、签名、撤销、页面交互、便签布局、对话框、存储重命名、主窗口撤销接线、上次目录记忆 |
+| `tests/` | 75 项 unittest：范围、视觉合并/过滤/回退/置信度/重复框、签名、撤销、页面交互、便签布局、对话框、存储重命名、主窗口撤销接线、上次目录记忆 |
 | `reports/vision_pilot_2026-12-05/` | 试点报告与裁剪图（可选保留，可随时删除） |
 | `README.md` / `WORKLOG.md` | 更新功能、快捷键、数据格式、试点结论和已知限制 |
 
@@ -67,8 +67,8 @@
 ## 4. 已执行的验证
 
 - `python -m compileall -q app core main.py cli.py scripts` 通过。
-- `python -m unittest discover -s tests -v`：74 项全部通过（新增块过滤、低置信度保护、balanced 模式、重复框清理、回退、范围对话框思考深度、便签布局、存储重命名、上次目录记忆等）。
-- 上次目录记忆测试：加载文件夹后 `paths/last_folder` 写入 `settings.ini`；重新创建主窗口后 `_dialog_start_dir()` 返回该目录；`QFileDialog.getExistingDirectory` 收到该目录作为起始路径；目录不存在时回退到最近存在的上级目录。
+- `python -m unittest discover -s tests -v`：75 项全部通过（新增块过滤、低置信度保护、balanced 模式、重复框清理、回退、范围对话框思考深度、便签布局、存储重命名、上次目录记忆等）。
+- 上次目录记忆测试：加载文件夹后 `paths/last_folder` 写入 `settings.ini`；重新创建主窗口后 `_dialog_start_dir()` 返回该目录的父目录；`QFileDialog.getExistingDirectory` 收到父目录作为起始路径；父目录不存在时回退到最近存在的上级目录；嵌套 series/vol1 时返回 series。
 - 重复框清理单元测试覆盖：同文字高 IoU、空框、不同文字、低 IoU、双 manual、manual 优先、译文合并、隐藏框、配置关闭。
 - 管线集成测试：伪造视觉返回，确认精翻流程删除重复框、保留译文、生成 `.bak`、汇总 `duplicates_removed=1`。
 - 真实视觉精翻（条件式提示词，3 页）：分别修正 6/4/6 块；前两页模型返回 0 个新增块，第 3 页 1 个新增候选被过滤。

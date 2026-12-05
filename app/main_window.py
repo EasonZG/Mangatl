@@ -306,7 +306,8 @@ class MainWindow(QMainWindow):
     # -- folder / pages ---------------------------------------------------
     def _dialog_start_dir(self) -> str:
         if self._last_folder:
-            candidate = Path(self._last_folder)
+            # 从上次打开目录的父目录开始，方便在同一父目录下直接选择下一篇漫画。
+            candidate = Path(self._last_folder).parent
             for path in (candidate, *candidate.parents):
                 try:
                     if path.is_dir():
