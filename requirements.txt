@@ -1,0 +1,16 @@
+PySide6==6.12.1
+# CUDA 版需从 PyTorch 专用索引安装，见 README 的 CUDA 一节
+torch==2.9.1
+torchvision==0.24.1
+transformers==4.57.6
+manga-ocr==0.1.16
+opencv-python-headless==5.1.0.95
+Pillow==13.0.0
+numpy==2.5.5
+requests==2.34.2
+keyring==25.7.0
+packaging==26.4
+tqdm==4.70.1
+shapely==2.2.0
+pyclipper==1.4.0
+torchsummary==1.5.1
