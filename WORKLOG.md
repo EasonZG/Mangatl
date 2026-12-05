@@ -184,3 +184,18 @@
   - `tests/` 共 72 项全部通过。
 - 限制：只清理高 IoU 且文字相同/高度相似的框；不同文字、低 IoU、双 manual、隐藏框保留；已有页面需要重新执行精翻（可勾选强制重做）才会清理。
 
+### 第十一轮改进（2026-12-06，上次目录记忆 + 仓库上传）
+
+- 用户明确“回到上次位置”是指点击“文件 → 打开文件夹”时，文件选择框不应总是从 `C:\Users\19708` 开始，而应回到上次打开的目录（例如 D 盘目录）。
+- `app/main_window.py`：
+  - 启动时从 `settings.ini` 读取 `paths/last_folder`。
+  - `open_folder` 把该目录传给 `QFileDialog.getExistingDirectory`；目录不存在时向上寻找最近存在的父目录，最后回退到用户主目录。
+  - `load_folder` 成功打开有效图片文件夹后写入 `paths/last_folder` 并 `sync()`。
+- 测试隔离：`tests/test_main_window.py` 把 `config.SETTINGS_FILE` 指向每个测试的临时目录，避免测试在项目根目录生成 `settings.ini`。
+- 新增测试：上次目录写入并可被新窗口读取、打开对话框收到正确起始目录、失效目录回退到存在的父目录；`tests/` 共 74 项全部通过。
+- Git/远程：
+  - 本地 `git init -b main`，添加 `.gitignore`，排除 `.venv`（5.6G）、`models`（500M）、`reports`、`.mangatl`、`settings.ini`、`key.txt`、`*.lnk`、缓存和日志；vendor 仅保留源码，排除示例图片和 Microsoft 字体。
+  - 暂存 65 个文件，约 0.55 MB；密钥扫描无命中；提交 `c5feddd Initial commit: Mangatl 漫画翻译阅读器`，未添加 Claude 贡献者信息。
+  - 通过 GitHub API 在 `EasonZG` 下创建公开仓库 https://github.com/EasonZG/Mangatl 并推送 `main`。
+  - 本机全局 Git 代理指向未监听的 SOCKS `127.0.0.1:7892`；本次推送临时使用 `http://127.0.0.1:7890`，未修改全局配置。
+
